@@ -1,0 +1,34 @@
+import json, time, urllib.request, urllib.parse
+from datetime import datetime, timezone
+from pathlib import Path
+
+def get(url):
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent":"H1G-Ratings/1.0"}), timeout=30) as r:
+                return json.load(r)
+        except Exception:
+            if attempt == 2: raise
+            time.sleep(10 * (attempt + 1))
+
+def save(rows, errors):
+    Path("output").mkdir(exist_ok=True)
+    Path("output/latest.json").write_text(json.dumps({"updated_at":datetime.now(timezone.utc).isoformat(),"games":rows,"errors":errors},ensure_ascii=False,indent=2),encoding="utf-8")
+    print(f"Collected {len(rows)} wiki entries; {len(errors)} errors")
+    if not rows: raise SystemExit(1)
+
+source=get("https://raw.githubusercontent.com/h1g-company/h1g-steam-players/main/games.json")
+rows, errors = {}, {}
+for game in source:
+    appid, wiki = int(game["appid"]), game["wiki"]
+    try:
+        q=get(f"https://store.steampowered.com/appreviews/{appid}?json=1&filter=all&language=all&review_type=all&purchase_type=steam&num_per_page=0")
+        if q.get("success") != 1: raise ValueError("API unsuccessful")
+        s=q["query_summary"]
+        total=int(s["total_reviews"])
+        positive=int(s["total_positive"])
+        rows.setdefault(wiki,[]).append({"appid":appid,"positive":positive,"negative":int(s["total_negative"]),"count":total,"positive_percent":round(100*positive/total,2) if total else None,"label":s.get("review_score_desc"),"purchase_type":"steam"})
+    except Exception as e:
+        errors[str(appid)]=str(e)
+    time.sleep(1)
+save(rows,errors)
