@@ -26,9 +26,9 @@ source = sorted(source, key=lambda g: g['wiki'] != 'bpsr')[:20]
 for i, game in enumerate(source, 1):
     appid, wiki = int(game["appid"]), game["wiki"]
     try:
-        q=get(f"https://store.steampowered.com/appreviews/{appid}?json=1&filter=all&language=all&review_type=all&purchase_type=steam&num_per_page=0")
-        if q.get("success") != 1: raise ValueError("API unsuccessful")
-        s=q["query_summary"]
+        params={"appid":appid,"filter":0,"languages":["all"],"day_range":0,"review_type":0,"purchase_type":0,"num_per_page":1,"display_language":"japanese"}
+        q=get("https://api.steampowered.com/IUserReviewsService/GetAppReviews/v1/?"+urllib.parse.urlencode({"input_json":json.dumps(params)}))
+        s=q.get("response",q)["query_summary"]
         total=int(s["total_reviews"])
         positive=int(s["total_positive"])
         rows.setdefault(wiki,[]).append({"appid":appid,"positive":positive,"negative":int(s["total_negative"]),"count":total,"positive_percent":round(100*positive/total,2) if total else None,"label":s.get("review_score_desc"),"purchase_type":"steam"})
