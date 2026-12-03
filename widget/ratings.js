@@ -20,7 +20,13 @@
         section.append(node("p", count === 0 ? "評価なし" : valid ? (isSteam ? value.toFixed(1) + "% 好評" : value.toFixed(2) + " / 5") : "評価情報なし"));
         if (Number.isInteger(count) && count >= 0) section.append(node("p", "評価件数：" + count.toLocaleString("ja-JP")));
         if (isSteam && count > 0 && item.label) section.append(node("p", item.label));
-        if (snapshot.updated_at) section.append(node("small", "取得日時：" + snapshot.updated_at));
+        const observed = item.observed_at || snapshot.updated_at;
+        if (observed) {
+          const dt = new Date(observed);
+          section.append(node("small", "取得日時：" + (Number.isNaN(dt.getTime()) ? observed : dt.toLocaleString("ja-JP", {timeZone:"Asia/Tokyo"})) + "（日本時間）"));
+        }
+        if (item.status === "last_known") section.append(node("p", "最終取得時点の評価です。"));
+        section.append(node("p", isSteam ? "出典：Steam（全言語・全レビュー）" : "出典：App Store（日本）"));
         if (Number.isSafeInteger(item.appid) && item.appid > 0) {
           const link = node("a", "公式ストアで確認");
           link.href = isSteam ? "https://store.steampowered.com/app/" + item.appid + "/" : "https://apps.apple.com/jp/app/id" + item.appid;
@@ -46,5 +52,9 @@
     render(root, wiki, ...results.map(r => r.status === "fulfilled" ? r.value : null));
     if (results.some(r => r.status === "rejected")) root.append(node("p", "一部の評価情報を取得できませんでした。"));
   }
-  window.H1GStoreRatings = {render, mount};
+  function mountDefault(root, wiki) {
+    const base = "https://h1g-company.github.io/h1g-steam-reviews/data/";
+    return mount(root, wiki, {steam:base+"steam.json", ios:base+"ios.json"});
+  }
+  window.H1GStoreRatings = {render, mount, mountDefault};
 })();
