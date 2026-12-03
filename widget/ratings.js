@@ -32,5 +32,19 @@
     }
     if (!root.childNodes.length) root.append(node("p", "現在表示できるストア評価はありません。"));
   }
-  window.H1GStoreRatings = {render};
+  async function mount(root, wiki, sources) {
+    root.textContent = "評価情報を読み込み中…";
+    const load = async (url) => {
+      if (!url) return null;
+      const response = await fetch(url, {credentials:"omit", cache:"no-cache"});
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      const data = await response.json();
+      if (!data || !data.games || typeof data.games !== "object") throw new Error("Invalid ratings data");
+      return data;
+    };
+    const results = await Promise.allSettled([load(sources.steam), load(sources.ios)]);
+    render(root, wiki, ...results.map(r => r.status === "fulfilled" ? r.value : null));
+    if (results.some(r => r.status === "rejected")) root.append(node("p", "一部の評価情報を取得できませんでした。"));
+  }
+  window.H1GStoreRatings = {render, mount};
 })();
