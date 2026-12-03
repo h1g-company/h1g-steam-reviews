@@ -31,13 +31,17 @@ for i, game in enumerate(source, 1):
         s=q.get("response",q)["query_summary"]
         total=int(s["total_reviews"])
         positive=int(s["total_positive"])
-        rows.setdefault(wiki,[]).append({"appid":appid,"positive":positive,"negative":int(s["total_negative"]),"count":total,"positive_percent":round(100*positive/total,2) if total else None,"label":s.get("review_score_desc"),"purchase_type":"steam"})
+        negative=int(s["total_negative"])
+        if min(total, positive, negative) < 0 or positive + negative != total:
+            raise ValueError("Inconsistent review counts")
+        rows.setdefault(wiki,[]).append({"appid":appid,"positive":positive,"negative":negative,"count":total,"positive_percent":round(100*positive/total,2) if total else None,"label":s.get("review_score_desc"),"purchase_type":"steam"})
     except Exception as e:
         errors[str(appid)]=str(e)
         print(f"ERROR {wiki} {appid}: {e}", flush=True)
     print(f"Progress {i}/{len(source)}: {wiki} {appid}", flush=True)
     if errors.get(str(appid), '').startswith('HTTP Error 429'):
         print('Rate limited; stopping test', flush=True)
-        break
+        save(rows,errors)
+        raise SystemExit(1)
     time.sleep(2)
 save(rows,errors)
