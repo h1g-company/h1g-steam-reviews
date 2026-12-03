@@ -29,6 +29,8 @@
         section.append(node("p", isSteam ? "出典：Steam（全言語・全レビュー）" : "出典：App Store（日本）"));
         if (Number.isSafeInteger(item.appid) && item.appid > 0) {
           const link = node("a", "公式ストアで確認");
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
           link.href = isSteam ? "https://store.steampowered.com/app/" + item.appid + "/" : "https://apps.apple.com/jp/app/id" + item.appid;
           section.append(node("p"));
           section.lastChild.append(link);
