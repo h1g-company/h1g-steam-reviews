@@ -2,7 +2,7 @@
 "use strict";
 const LINK_TO_REVIEW_PAGE = false;
 const base="https://h1g-company.github.io/h1g-steam-reviews/data/";
-function render(root,snapshot,platform,minimum=100,sort="rating"){
+function render(root,snapshot,platform,minimum=100,sort="rating",metadata={}){
  const steam=platform==="steam", key=steam?"positive_percent":"rating";
  const rows=Object.entries(snapshot.games||{}).flatMap(([wiki,items])=>items.map(item=>({...item,wiki}))).filter(x=>Number.isFinite(x[key])&&x[key]>=0&&x[key]<=(steam?100:5)&&Number.isInteger(x.count)&&x.count>=minimum&&x.count>0&&/^[a-zA-Z0-9_-]+$/.test(x.wiki));
  rows.sort((a,b)=>sort==="count"?b.count-a.count||b[key]-a[key]:b[key]-a[key]||b.count-a.count||a.wiki.localeCompare(b.wiki));
@@ -10,7 +10,7 @@ function render(root,snapshot,platform,minimum=100,sort="rating"){
  const head=table.createTHead().insertRow();
  for(const label of ["順位","ゲーム","評価","評価件数"]){const th=document.createElement("th");th.textContent=label;head.append(th);}
  const body=table.createTBody();
- rows.forEach((x,i)=>{const tr=body.insertRow();tr.insertCell().textContent=i+1;const a=document.createElement("a");a.href="https://h1g.jp/"+encodeURIComponent(x.wiki)+"/"+(LINK_TO_REVIEW_PAGE?encodeURIComponent("評価・評判・レビュー"):"");a.textContent=x.title||x.wiki;tr.insertCell().append(a);tr.insertCell().textContent=x[key].toFixed(2)+(steam?"%":" / 5");tr.insertCell().textContent=x.count.toLocaleString("ja-JP");});
+ rows.forEach((x,i)=>{const tr=body.insertRow();tr.insertCell().textContent=i+1;const a=document.createElement("a");a.href="https://h1g.jp/"+encodeURIComponent(x.wiki)+"/"+(LINK_TO_REVIEW_PAGE?encodeURIComponent("評価・評判・レビュー"):"");const m=Object.prototype.hasOwnProperty.call(metadata,x.wiki)?metadata[x.wiki]:{};a.textContent=m.title||x.title||x.wiki;const cell=tr.insertCell();const game=document.createElement("div");game.style.cssText="display:flex;align-items:center;gap:8px";if(typeof m.image==="string"&&m.image.startsWith("https://da9v1g7imu10q.cloudfront.net/images/")){const img=document.createElement("img");img.src=m.image;img.alt="";img.loading="lazy";img.width=48;img.height=48;img.style.objectFit="contain";img.onerror=()=>img.remove();game.append(img);}game.append(a);cell.append(game);tr.insertCell().textContent=x[key].toFixed(2)+(steam?"%":" / 5");tr.insertCell().textContent=x.count.toLocaleString("ja-JP");});
  root.replaceChildren(table);
 }
 async function mount(root,platform){
@@ -18,6 +18,7 @@ async function mount(root,platform){
  root.textContent="読み込み中…";
  try{
  const r=await fetch(base+platform+".json");if(!r.ok)throw Error(r.status);const data=await r.json();
+ const metadata=await fetch("https://h1g-company.github.io/h1g-steam-players/wiki-metadata.json").then(r=>{if(!r.ok)throw Error(r.status);return r.json();}).catch(()=>({}));
  const controls=document.createElement("div"), table=document.createElement("div"), note=document.createElement("p");
  note.textContent="取得日時："+new Date(data.updated_at).toLocaleString("ja-JP",{timeZone:"Asia/Tokyo"})+"（日本時間）";
  const select=document.createElement("select");select.setAttribute("aria-label","最低評価件数");
@@ -25,7 +26,7 @@ async function mount(root,platform){
  const order=document.createElement("select");order.setAttribute("aria-label","並び順");
  for(const [v,t] of [["rating","評価順"],["count","評価件数順"]]){const o=document.createElement("option");o.value=v;o.textContent=t;order.append(o);}
  controls.append("最低評価件数：",select," 並び順：",order);root.replaceChildren(note,controls,table);
- const draw=()=>render(table,data,platform,Number(select.value),order.value);select.onchange=order.onchange=draw;draw();
+ const draw=()=>render(table,data,platform,Number(select.value),order.value,metadata);select.onchange=order.onchange=draw;draw();
  }catch(e){root.textContent="評価ランキングを取得できませんでした。";}
 }
 window.H1GRatingsRanking={render,mount};
