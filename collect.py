@@ -22,7 +22,7 @@ def save(rows, errors):
 
 source=get("https://raw.githubusercontent.com/h1g-company/h1g-steam-players/main/games.json")
 rows, errors = {}, {}
-source = sorted(source, key=lambda g: g['wiki'] != 'bpsr')[:20]
+source = sorted(source, key=lambda g: g['wiki'] != 'bpsr')
 for i, game in enumerate(source, 1):
     appid, wiki = int(game["appid"]), game["wiki"]
     try:
