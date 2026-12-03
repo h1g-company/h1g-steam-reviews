@@ -35,6 +35,14 @@
           section.append(node("p"));
           section.lastChild.append(link);
         }
+        if (/^[a-zA-Z0-9_-]+$/.test(wiki)) {
+          const page = isSteam ? "Steam版のプレイヤー人口・推移" : "iOSセルラン・推移";
+          const related = node("a", page);
+          related.href = "https://h1g.jp/" + encodeURIComponent(wiki) + "/" + encodeURIComponent(page);
+          const paragraph = node("p");
+          paragraph.append(related);
+          section.append(paragraph);
+        }
         root.append(section);
       }
     }
