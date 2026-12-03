@@ -26,7 +26,7 @@ source = sorted(source, key=lambda g: g['wiki'] != 'bpsr')
 for i, game in enumerate(source, 1):
     appid, wiki = int(game["appid"]), game["wiki"]
     try:
-        params={"appid":appid,"filter":0,"languages":["all"],"day_range":0,"review_type":0,"purchase_type":0,"num_per_page":1,"display_language":"japanese"}
+        params={"appid":appid,"filter":0,"languages":["all"],"day_range":0,"review_type":0,"purchase_type":1,"num_per_page":1,"display_language":"japanese"}
         q=get("https://api.steampowered.com/IUserReviewsService/GetAppReviews/v1/?"+urllib.parse.urlencode({"input_json":json.dumps(params)}))
         s=q.get("response",q)["query_summary"]
         total=int(s["total_reviews"])
@@ -34,7 +34,7 @@ for i, game in enumerate(source, 1):
         negative=int(s["total_negative"])
         if min(total, positive, negative) < 0 or positive + negative != total:
             raise ValueError("Inconsistent review counts")
-        rows.setdefault(wiki,[]).append({"appid":appid,"positive":positive,"negative":negative,"count":total,"positive_percent":round(100*positive/total,2) if total else None,"label":s.get("review_score_desc"),"purchase_type":"steam"})
+        rows.setdefault(wiki,[]).append({"appid":appid,"positive":positive,"negative":negative,"count":total,"positive_percent":round(100*positive/total,2) if total else None,"label":s.get("review_score_desc"),"purchase_type":"all"})
     except Exception as e:
         errors[str(appid)]=str(e)
         print(f"ERROR {wiki} {appid}: {e}", flush=True)
